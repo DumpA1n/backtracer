@@ -13,7 +13,7 @@ void func2() {
                 ctx.depth,
                 ctx.lr - (uintptr_t)ctx.info.dli_fbase,
                 ctx.info.dli_fname ? (BackTracer::Trim(ctx.info.dli_fname)) : "UNKNOWN",
-                ctx.info.dli_sname ? (BackTracer::Trim(ctx.info.dli_sname)) : ""
+                ctx.info.dli_sname ? ctx.info.dli_sname : ""
             )
         << std::endl;
     });
@@ -25,7 +25,7 @@ void func2() {
                 ctx.depth,
                 ctx.lr - (uintptr_t)ctx.info.dli_fbase,
                 ctx.info.dli_fname ? (BackTracer::Trim(ctx.info.dli_fname)) : "UNKNOWN",
-                ctx.info.dli_sname ? (BackTracer::Trim(ctx.info.dli_sname)) : ""
+                ctx.info.dli_sname ? ctx.info.dli_sname : ""
             )
         << std::endl;
     });

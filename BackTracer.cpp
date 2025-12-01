@@ -1,6 +1,5 @@
 #include "BackTracer.h"
 
-#include <cstdint>
 #include <utility>
 #include <mutex>
 #include <unordered_map>
