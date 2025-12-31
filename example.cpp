@@ -9,7 +9,7 @@ void func2() {
     BackTracer::Trace([](const TraceContext& ctx) {
         std::cout <<
             std::format(
-                "    #{:02d}    {:010X}    {}    {}",
+                "    #{:02d}    {:010X}    {}\t{}",
                 ctx.depth,
                 ctx.lr - (uintptr_t)ctx.info.dli_fbase,
                 ctx.info.dli_fname ? (BackTracer::Trim(ctx.info.dli_fname)) : "UNKNOWN",
@@ -21,7 +21,7 @@ void func2() {
     BackTracer::Trace(99, true, [](const TraceContext& ctx) {
         std::cout <<
             std::format(
-                "    #{:02d}    {:010X}    {}    {}",
+                "    #{:02d}    {:010X}    {}\t{}",
                 ctx.depth,
                 ctx.lr - (uintptr_t)ctx.info.dli_fbase,
                 ctx.info.dli_fname ? (BackTracer::Trim(ctx.info.dli_fname)) : "UNKNOWN",

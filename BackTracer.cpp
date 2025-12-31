@@ -3,9 +3,45 @@
 #include <utility>
 #include <mutex>
 #include <unordered_map>
+#include <list>
 #include <pthread.h>
 
 namespace BackTracer {
+
+template<typename Key, typename Value>
+class LRUCache {
+public:
+    explicit LRUCache(int capacity) : capacity_(capacity) {}
+
+    std::optional<Value> get(const Key& key) {
+        auto it = map_.find(key);
+        if (it == map_.end()) {
+            return std::nullopt;
+        }
+        cache_.splice(cache_.begin(), cache_, it->second);
+        return it->second->second;
+    }
+
+    void put(const Key& key, const Value& value) {
+        auto it = map_.find(key);
+        if (it != map_.end()) {
+            cache_.splice(cache_.begin(), cache_, it->second);
+            it->second->second = value;
+        } else {
+            if (cache_.size() == capacity_) {
+                map_.erase(cache_.back().first);
+                cache_.pop_back();
+            }
+            cache_.emplace_front(key, value);
+            map_[key] = cache_.begin();
+        }
+    }
+
+private:
+    int capacity_;
+    std::list<std::pair<Key, Value>> cache_;
+    std::unordered_map<Key, typename std::list<std::pair<Key, Value>>::iterator> map_;
+};
 
 std::string Trim(const std::string& str)
 {
@@ -19,7 +55,7 @@ std::string Trim(const std::string& str)
 void Trace(int32_t max_depth, bool use_cache, const tracer_callback_t& callback)
 {
     static std::mutex g_mutex;
-    static std::unordered_map<uintptr_t, Dl_info> g_cache;
+    static LRUCache<uintptr_t, Dl_info> g_cache(256);
 
     uintptr_t fp = 0;
     int32_t depth = 0;
@@ -80,19 +116,21 @@ void Trace(int32_t max_depth, bool use_cache, const tracer_callback_t& callback)
             break;
         }
 
-        Dl_info dl_info;
-        if (use_cache && g_cache.find(lr) != g_cache.end()) {
-            dl_info = g_cache[lr];
-        } else {
-            if (dladdr((const void*)lr, &dl_info)) {
-                if (use_cache) {
-                    g_cache.emplace(lr, dl_info);
+        Dl_info dl_info{};
+        if (use_cache) {
+            if (auto cached = g_cache.get(lr); cached.has_value()) {
+                dl_info = cached.value();
+            } else {
+                if (dladdr((const void*)lr, &dl_info)) {
+                    g_cache.put(lr, dl_info);
                 }
             }
+        } else {
+            dladdr((const void*)lr, &dl_info);
         }
 
         if (callback != nullptr) {
-            callback({ fp, lr, std::move(dl_info), depth });
+            callback({ fp, lr, dl_info, depth });
         }
 
         depth++;
